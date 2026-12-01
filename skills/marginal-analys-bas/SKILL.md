@@ -9,7 +9,7 @@ description: Räknar marginaler på företaget enligt svensk BAS-kontoplan, inkl
 
 Skillen ska:
 
-1. Hämta resultaträkning från Bokio för vald period
+1. Hämta resultaträkning från Bokio för vald period: `sie_saldon.py --from <start> --to <slut> --konton 3000-8999` (se `references/bokio-mcp-tools.md`)
 2. Klassificera kostnader enligt BAS-kontoklasser:
    - 4xxx: Material och varor (rörlig)
    - 5xxx: Övriga externa kostnader (delvis rörlig)

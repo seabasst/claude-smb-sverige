@@ -83,7 +83,7 @@ Anthropics SMB-plugin och denna stack är kompletterande, inte konkurrerande. In
 
 ## Hur det fungerar
 
-1. **Installera [Bokio MCP](https://github.com/kirimedia/bokio-mcp)** i Claude Desktop, Code eller Cowork
+1. **Installera [Bokio MCP](https://github.com/klowdo/bokio-mcp)** i Claude Desktop, Code eller Cowork
 2. **Installera Anthropics SMB-plugin** för de universella skillsen (`claude plugin install small-business@knowledge-work-plugins`)
 3. **Kopiera vår `skills/`-mapp** till din Claude Skills-mapp
 4. **Be Claude göra jobbet:** "Förbered momsperioden för Q1" eller "Skicka påminnelser på alla obetalda fakturor över 14 dagar"
@@ -94,11 +94,12 @@ Claude använder Bokio MCP för att hämta data, kör analyserna enligt skillens
 
 ```bash
 # Klona repot
-git clone https://github.com/kirimedia/claude-smb-sverige.git
+git clone https://github.com/seabasst/claude-smb-sverige.git
 
 # Installera Bokio MCP (förutsättning)
-git clone https://github.com/kirimedia/bokio-mcp.git
-cd bokio-mcp && npm install && npm run build
+# (Go 1.26+ krävs, se repots README)
+git clone https://github.com/klowdo/bokio-mcp.git
+cd bokio-mcp && make build && cd ..
 
 # Installera Anthropics SMB-plugin (för universella skills)
 claude plugin marketplace add anthropics/knowledge-work-plugins

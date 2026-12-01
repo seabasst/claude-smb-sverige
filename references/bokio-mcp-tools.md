@@ -1,117 +1,82 @@
-# Bokio MCP — verktygsreferens
+# Bokio MCP: verktygsreferens
 
-Referens för vilka verktyg som finns i [Bokio MCP](https://github.com/kirimedia/bokio-mcp) och vad varje skill behöver anropa.
+Gäller [klowdo/bokio-mcp](https://github.com/klowdo/bokio-mcp) (Go), som exponerar Bokios publika API. Verktygsnamnen nedan är de som servern faktiskt registrerar. Verifierad mot serverns källkod 2026-12-01.
 
 ## Förutsättning
 
-Bokio MCP installerad och autentiserad. Se [INSTALLATION.md](../INSTALLATION.md) i repots rot.
+Bokio MCP installerad med `BOKIO_INTEGRATION_TOKEN` och `BOKIO_COMPANY_ID`. Se [INSTALLATION.md](../INSTALLATION.md).
 
-## Tillgängliga verktyg
+Kör med `BOKIO_READ_ONLY=true`. Ingen skill här behöver skriva i Bokio, och servern har skrivverktyg för verifikationer och bankbetalningar.
 
-| Tool | Vad det gör | Vilka skills använder det |
-|------|-------------|----------------------------|
-| `bokio_customers_list` | Lista kunder | faktura-paminnelse, f-skatt-bolagskontroll |
-| `bokio_customers_get` | Hämta en kund | faktura-paminnelse, f-skatt-bolagskontroll |
-| `bokio_customers_create` | Skapa kund | (framtida) |
-| `bokio_customers_update` | Uppdatera kund | (framtida) |
-| `bokio_invoices_list` | Lista fakturor | faktura-paminnelse, kassa-prognos, manadsbokslut |
-| `bokio_invoices_get` | Hämta en faktura | faktura-paminnelse |
-| `bokio_invoices_create` | Skapa faktura | (framtida) |
-| `bokio_invoices_line_items_list` | Lista fakturarader | manadsbokslut, marginal-analys |
-| `bokio_journal_entries_list` | Lista bokföringsverifikat | moms-redovisning, manadsbokslut, sie4-export, marginal-analys |
-| `bokio_items_list` | Lista lagerartiklar | (om relevant för bolaget) |
-| `bokio_uploads_list` | Lista uppladdade filer | manadsbokslut (kvittokontroll) |
-| `bokio_uploads_get` | Hämta uppladdad fil | manadsbokslut |
-| `bokio_uploads_download` | Ladda ner fil | sie4-export |
+## Huvudregeln: räkna ur SIE-filen
 
-## Mappning skill → tool
+Bokio API har ingen resultatrapport, balansrapport eller saldofråga per period, och `bokio_journal_entries_list` har bara sidindelning, inget datumfilter. Hela huvudboken finns däremot i SIE-filen per räkenskapsår. Alla skills som behöver saldon eller periodsummor använder därför:
 
-### moms-redovisning
-
-```
-1. bokio_journal_entries_list  (period: aktuell momsperiod)
-   → filtrera på konton 2610-2627, 2640-2647, 3000-3999
-2. Räkna ihop per momsruta
-3. Returnera underlag
+```bash
+python3 ~/.claude/skills/sie4-export-revisor/sie_saldon.py \
+  --env-file ~/bokio-mcp/.env --from 2026-10-01 --to 2026-12-31 --konton 2610-2650
 ```
 
-### agi-arbetsgivardeklaration
+| Flagga | Vad den gör |
+|---|---|
+| `--from`, `--to` | Period. Måste ligga inom ett räkenskapsår |
+| `--konton` | Kontointervall, t.ex. `3000-8999` eller `1930,2440` |
+| `--rader` | Listar verifikationsraderna i perioden (för stickprov) |
+| `--json` | Maskinläsbart |
+| `--file` | Läs en lokal SIE-fil i stället för att hämta från Bokio |
+| `--selftest` | Kör skriptets inbyggda test |
 
-```
-1. bokio_journal_entries_list  (period: aktuell utbetalningsmånad)
-   → filtrera på konton 7010-7299, 7510-7570
-2. Per anställd: hämta saldon
-3. Returnera AGI-underlag
-```
+Utdata per konto: IB (balanskonton), periodens rörelse och saldo per `--to`. Debet positivt, kredit negativt. Skriptet stämmer alltid av sin tolkning mot filens egna `#UB`/`#RES` och skriver `Kontroll ... OK` eller antal fel på stderr. Står det FEL: lita inte på siffrorna.
 
-### faktura-paminnelse-svensk
+Samma sak går via MCP:n (`bokio_fiscal_years_list` och sedan `bokio_sie_download`), men filen kommer då base64-kodad i svaret och tar mycket kontext. Använd skriptet.
 
-```
-1. bokio_invoices_list  (status: openOverdue)
-2. För varje:
-   - bokio_invoices_get (för fakturadetaljer)
-   - bokio_customers_get (för kunduppgifter)
-3. Räkna ränta och avgifter
-4. Generera påminnelseutkast
-```
+## Läsverktyg
 
-### manadsbokslut-bokio
+| Verktyg | Vad det ger | Används av |
+|---|---|---|
+| `bokio_company_information_get` | Namn, org.nr, momsinställningar | moms-redovisning (momsperiod) |
+| `bokio_fiscal_years_list` / `_get` | Räkenskapsår med id | sie4-export-revisor |
+| `bokio_sie_download` | SIE-fil för ett räkenskapsår (base64) | via skriptet ovan |
+| `bokio_chart_of_accounts_list`, `bokio_accounts_get` | Kontoplan, ett konto | alla (kontonamn) |
+| `bokio_journal_entries_list` / `_get` | Verifikationer, sidvis, utan datumfilter | stickprov på enskild verifikation |
+| `bokio_journal_entries_comments_list` | Kommentarer på verifikation | manadsbokslut |
+| `bokio_invoices_list` / `_get` | Kundfakturor | faktura-paminnelse, kassa-prognos, manadsbokslut |
+| `bokio_invoices_payments_list`, `bokio_invoices_settlements_list` | Inbetalningar och avräkningar på faktura | faktura-paminnelse |
+| `bokio_invoices_line_items_list` | Fakturarader | marginal-analys |
+| `bokio_credit_notes_list` / `_get` | Kreditfakturor | faktura-paminnelse |
+| `bokio_customers_list` / `_get` | Kunder | faktura-paminnelse, f-skatt-bolagskontroll |
+| `bokio_suppliers_list` / `_get` | Leverantörer | f-skatt-bolagskontroll |
+| `bokio_supplier_invoices_list` / `_get` | Leverantörsfakturor | kassa-prognos, manadsbokslut |
+| `bokio_bank_payments_list` / `_get` | Betalningsuppdrag till mottagare (belopp, betaldatum, status), inte bankens transaktionsflöde. Ger 403 om integrationen saknar behörighet | kassa-prognos |
+| `bokio_uploads_list` / `_get` / `_download` | Uppladdade underlag | manadsbokslut (kvittokontroll) |
+| `bokio_items_list` | Artiklar | vid behov |
+| `bokio_tag_groups_list` | Taggar och dimensioner | vid behov |
 
-```
-1. bokio_journal_entries_list  (hela månaden)
-2. bokio_invoices_list  (öppna)
-3. Stäm av konto för konto
-4. Generera P&L och balansrapport
-```
+## Skrivverktyg (blockeras av BOKIO_READ_ONLY=true)
 
-### f-skatt-bolagskontroll
+`bokio_journal_entries_create`, `_reverse`, `_tags_set`, kommentarer, `bokio_bank_payments_create` och `_create_bulk`, skapa, uppdatera, publicera och radera för fakturor, kreditfakturor, kunder, leverantörer, leverantörsfakturor, artiklar och taggar, samt `bokio_uploads_create` och `bokio_connections_delete`. En bokförd verifikation kan inte raderas, bara vändas med en ny.
 
-```
-Använder INTE Bokio MCP primärt.
-Använder offentliga källor:
-- Skatteverkets F-skattregister (web scraping eller API om tillgängligt)
-- Bolagsverket
-- VIES (för EU-VAT)
+## Finns inte i API:t
 
-Bokio MCP används endast för:
-- bokio_customers_get (om kunden redan finns i registret)
-```
+| Saknas | Gör så här i stället |
+|---|---|
+| Resultat- och balansrapport, saldon per datum | `sie_saldon.py` |
+| Bankens transaktionsflöde och Bokios "Att göra"-lista (omatchade transaktioner) | Banksaldo och kontoutdrag från användaren, eller Bokio i webbläsaren |
+| Anställda, lönekörningar, lönebesked per person | Bokio Lön i webbläsaren eller lönebesked från användaren. Kontosummor (7xxx, 2710, 2730) via `sie_saldon.py` |
+| Skattekontot hos Skatteverket | Användaren hämtar utdrag från Skatteverkets e-tjänst. Bokförd 1630 via `sie_saldon.py` |
+| Bokios momsrapport | Räkna rutorna ur 26xx-kontona med `sie_saldon.py` |
 
-## Saknade verktyg
+## Fallgropar
 
-Följande verktyg finns inte i nuvarande Bokio MCP men skulle behövas för full täckning. Bidrag välkomna:
-
-- `bokio_company_settings_get` — Bolagets inställningar (momsperiod, räkenskapsår, etc.)
-- `bokio_balance_sheet_get` — Balansrapport för viss period
-- `bokio_income_statement_get` — Resultatrapport för viss period
-- `bokio_sie4_export` — Exportera SIE4-fil för viss period
-- `bokio_employees_list` — Lista anställda
-- `bokio_payroll_runs_list` — Lista lönekörningar
-- `bokio_tax_account_get` — Skattekontosaldo (kräver Bokio-integration mot Skatteverket)
-
-## Bidra med MCP-utvecklingen
-
-Bokio MCP är öppen källkod under MIT. Pull requests välkomna på:
-[https://github.com/kirimedia/bokio-mcp](https://github.com/kirimedia/bokio-mcp)
+- **Momsavslut i perioden.** Bokio bokar momsredovisningen som en verifikation på periodens sista dag mot 2650, och en annullering som en egen verifikation. Kör `--rader --konton 2610-2650` och se om det finns verifikationer med texten "Momsredovisning" eller "Annullering av" innan du summerar 26xx.
+- **Perioder över årsskifte.** Skriptet arbetar per räkenskapsår. Kör en gång per år och lägg ihop.
+- **Valuta.** SIE-beloppen är i SEK enligt bokföringen. Originalvaluta finns bara på underlaget.
 
 ## Felsökning
 
-### "Bokio MCP not authenticated"
-
-```bash
-cd ~/bokio-mcp
-npm run auth
-```
-
-### "Company not found"
-
-Verifiera att rätt bolag är valt i Bokio MCP-konfigurationen. Om bolagsbyte behövs:
-
-```bash
-cd ~/bokio-mcp
-npm run select-company
-```
-
-### Verktyg returnerar tomma resultat
-
-Kontrollera att perioden är korrekt formaterad (ISO 8601: `2026-01-01` till `2026-03-31`).
+| Symptom | Orsak |
+|---|---|
+| `401` från API:t | Token ogiltig eller återkallad. Skapa ny integration i Bokio och uppdatera `.env` |
+| `Company ID is required` | `BOKIO_COMPANY_ID` saknas i miljön |
+| `Inget räkenskapsår i Bokio täcker ...` | Fel datum, eller året är inte skapat i Bokio |
+| Skrivverktyg nekas | `BOKIO_READ_ONLY=true`, som avsett |

@@ -34,6 +34,8 @@ Fråga eller hämta från Bokio:
 
 ### Steg 2: Hämta löneunderlag från Bokio
 
+Bokio API har inga verktyg för anställda eller lönekörningar. Uppgifter per person hämtas från Bokio Lön i webbläsaren eller från lönebeskeden som användaren delar. Kontosummorna (7010–7399, 7510–7570, 2710, 2730) hämtas med `sie_saldon.py --konton 2710,2730,7000-7699` för utbetalningsmånaden och används för att stämma av att personuppgifterna summerar rätt (se `references/bokio-mcp-tools.md`).
+
 Per anställd, hämta:
 
 - **Bruttolön** (kontant ersättning)

@@ -35,7 +35,7 @@ Full text i `references/inkasso-regler.md`.
 
 ### Steg 1: Hämta utestående fakturor
 
-Använd Bokio MCP för att lista alla obetalda fakturor. Per faktura, samla:
+Använd `bokio_invoices_list` för att lista alla obetalda fakturor, `bokio_invoices_payments_list` för delbetalningar och `bokio_customers_get` för kunduppgifter. Per faktura, samla:
 
 - Fakturanummer, datum, förfallodag
 - Belopp inkl. moms

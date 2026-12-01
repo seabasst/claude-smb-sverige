@@ -9,8 +9,8 @@ description: Exporterar bokföringen från Bokio i SIE4-format (svensk standard 
 
 Skillen ska:
 
-1. Exportera SIE4-fil från Bokio för vald period
-2. Validera filen mot SIE4-standarden (BAS Intressentförenings spec)
+1. Exportera SIE4-fil från Bokio för räkenskapsåret: `bokio_fiscal_years_list` ger id, `bokio_sie_download` ger filen base64-kodad
+2. Validera filen: `python3 sie_saldon.py --file <fil.se> --from <årsstart> --to <årsslut>` (i den här mappen) tolkar filen och stämmer av IB plus alla verifikationsrader mot filens `#UB`/`#RES`. Samma skript ger saldon och periodsummor till övriga skills, se `references/bokio-mcp-tools.md`
 3. Paketera tillsammans med:
    - Kontoutdrag från bank
    - Skattekontoutdrag
@@ -24,8 +24,9 @@ Skillen ska:
 
 ## TODO
 
-- [ ] Definiera exakt Bokio MCP-anrop för SIE4-export
-- [ ] Lägga till validering av SIE4-syntax
+- [x] Definiera exakt Bokio MCP-anrop för SIE4-export
+- [x] Avstämning av tolkade saldon mot filens #UB/#RES (`sie_saldon.py`)
+- [ ] Full syntaxvalidering mot SIE4-specen
 - [ ] Mall för följebrev (företagsanpassad)
 - [ ] Stöd för Visma och Fortnox SIE4-format också
 - [ ] Säker överföring (kryptering eller länk istället för bilaga)
