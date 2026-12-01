@@ -29,14 +29,20 @@ Fråga om något är oklart:
 - Vilken momsperiod (månad, kvartal, år)?
 - Vilken specifik period (t.ex. Q1 2026, januari 2026, helår 2025)?
 
-Är användaren osäker, kolla Bokios `companySettings` eller motsvarande för att se vilken momsperiod bolaget är registrerat för.
+Är användaren osäker, kör `bokio_company_information_get`, som visar bolagets momsinställningar.
 
 ### Steg 2: Hämta data från Bokio
 
-Använd Bokio MCP för att hämta:
+Bokio API har ingen momsrapport och verifikationslistan saknar datumfilter. Räkna ur SIE-filen (se `references/bokio-mcp-tools.md`):
 
-- Alla bokföringsverifikat i perioden
-- Konton enligt BAS-kontoplan, särskilt:
+```bash
+python3 ~/.claude/skills/sie4-export-revisor/sie_saldon.py --env-file ~/bokio-mcp/.env \
+  --from <periodstart> --to <periodslut> --konton 2610-2650,3000-3999,4000-4999 --rader
+```
+
+Kontrollera först att stderr säger `Kontroll ... OK`. Leta sedan i `--rader` efter verifikationer med texten "Momsredovisning" eller "Annullering av" på 26xx/2650. Finns ett momsavslut i perioden är 26xx redan nollade mot 2650: räkna då rutorna på rörelserna före avslutet, eller läs av avslutsverifikationen och säg vilket du gjort.
+
+Konton enligt BAS-kontoplan, särskilt:
   - **2610–2627** (utgående moms)
   - **2640–2647** (ingående moms)
   - **3001–3199** (försäljning Sverige)

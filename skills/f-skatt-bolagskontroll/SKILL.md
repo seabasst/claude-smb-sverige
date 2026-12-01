@@ -29,7 +29,7 @@ För djupare kontroll: integration med UC (Upplysningscentralen) eller Creditsaf
 
 ### Steg 1: Samla in information om bolaget
 
-Be användaren om eller hämta från Bokio leverantörsregister:
+Be användaren om eller hämta från Bokio leverantörsregister (`bokio_suppliers_list`, `bokio_suppliers_get`):
 
 - **Organisationsnummer** (10 siffror, format XXXXXX-XXXX)
 - **Bolagsnamn**

@@ -5,7 +5,8 @@ Guide för att komma igång med stacken. Tar 10–20 minuter att sätta upp.
 ## Förutsättningar
 
 - En dator med macOS, Windows eller Linux
-- Node.js 20 eller senare ([installation](https://nodejs.org))
+- Go 1.26 eller senare ([installation](https://go.dev/doc/install)) för Bokio MCP
+- Python 3.10 eller senare för `sie_saldon.py`
 - Git
 - **Claude Desktop**, **Claude Code**, eller **Claude Cowork**
 - Ett Bokio-konto med API-tillgång aktiverad
@@ -15,18 +16,25 @@ Guide för att komma igång med stacken. Tar 10–20 minuter att sätta upp.
 Bokio MCP är förutsättning. Du behöver den för att Claude ska kunna prata med din bokföring.
 
 ```bash
-git clone https://github.com/kirimedia/bokio-mcp.git
+git clone https://github.com/klowdo/bokio-mcp.git
 cd bokio-mcp
-npm install
-npm run build
+make build
 ```
 
-Konfigurera autentisering enligt repots egen guide. Du behöver Bokio API-nyckel.
+Skapa en integration i Bokio och lägg token och bolags-id i `bokio-mcp/.env`:
+
+```env
+BOKIO_INTEGRATION_TOKEN=din-token
+BOKIO_COMPANY_ID=ditt-bolags-id
+BOKIO_READ_ONLY=true
+```
+
+`BOKIO_READ_ONLY=true` stänger av alla skrivverktyg (verifikationer, bankbetalningar, fakturor). Ingen skill i stacken behöver skriva.
 
 ## Steg 2: Klona det här repot
 
 ```bash
-git clone https://github.com/kirimedia/claude-smb-sverige.git
+git clone https://github.com/seabasst/claude-smb-sverige.git
 ```
 
 ## Steg 3: Installera skills
@@ -67,24 +75,31 @@ I Claude Cowork: dra och släpp varje `SKILL.md`-fil till "Skills"-fliken i appe
 
 ## Steg 4: Konfigurera Claude Desktop / Code
 
-Lägg till Bokio MCP i din `claude_desktop_config.json` (Claude Desktop) eller `mcp.json` (Claude Code).
+Lägg till Bokio MCP i din `claude_desktop_config.json` (Claude Desktop) eller med `claude mcp add` (Claude Code). Låt ett litet startskript läsa `.env`, så hamnar token aldrig i MCP-konfigen:
 
-**Exempel:**
+```sh
+#!/bin/sh
+# bokio-mcp/run.sh
+set -a; . "$HOME/bokio-mcp/.env"; set +a
+exec "$HOME/bokio-mcp/bin/bokio-mcp"
+```
+
+```bash
+chmod +x ~/bokio-mcp/run.sh
+claude mcp add --scope user bokio ~/bokio-mcp/run.sh
+```
+
+Claude Desktop:
 
 ```json
 {
   "mcpServers": {
-    "bokio": {
-      "command": "node",
-      "args": ["/path/to/bokio-mcp/build/index.js"],
-      "env": {
-        "BOKIO_API_KEY": "din-api-nyckel-här",
-        "BOKIO_COMPANY_ID": "ditt-bolags-id"
-      }
-    }
+    "bokio": { "command": "/Users/<du>/bokio-mcp/run.sh" }
   }
 }
 ```
+
+`sie_saldon.py` (i `skills/sie4-export-revisor/`) läser samma `.env` via `--env-file ~/bokio-mcp/.env`.
 
 Starta om Claude Desktop / Code.
 
@@ -134,7 +149,7 @@ ls -la ~/.claude/skills/moms-redovisning/SKILL.md
 
 ### "Bokio MCP timeout"
 
-API-nyckeln kan ha gått ut eller behöver scope:n uppdateras. Återgenerera nyckeln i Bokios inställningar.
+Integrationstoken kan vara återkallad eller sakna behörighet. Skapa en ny integration i Bokio och uppdatera `.env`.
 
 ### "Cannot read accounts"
 
@@ -149,6 +164,6 @@ Verifiera att Bokio MCP har rätt bolag konfigurerat. Om du har flera bolag i Bo
 
 ## Support
 
-- **Bokio MCP-issues:** [github.com/kirimedia/bokio-mcp/issues](https://github.com/kirimedia/bokio-mcp/issues)
-- **Skill-issues:** [github.com/kirimedia/claude-smb-sverige/issues](https://github.com/kirimedia/claude-smb-sverige/issues)
+- **Bokio MCP-issues:** [github.com/klowdo/bokio-mcp/issues](https://github.com/klowdo/bokio-mcp/issues)
+- **Skill-issues:** [github.com/seabasst/claude-smb-sverige/issues](https://github.com/seabasst/claude-smb-sverige/issues)
 - **Övriga frågor:** [sebastian@kirimedia.co](mailto:sebastian@kirimedia.co)

@@ -9,7 +9,7 @@ description: Beräknar gränsbelopp enligt 3:12-reglerna för fåmansbolagsägar
 
 Skillen ska:
 
-1. Hämta från Bokio:
+1. Hämta från Bokio (lönesummor via `sie_saldon.py --konton 7000-7399` för året, se `references/bokio-mcp-tools.md`; antal anställda och anskaffningsutgift från användaren):
    - Totala kontanta löner till anställda och ägare för året
    - Ägarens egen löneuttag
    - Antal anställda

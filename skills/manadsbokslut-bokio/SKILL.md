@@ -18,6 +18,9 @@ Månadsbokslutet är fundamentet allt annat står på. Om månaden inte är stä
 
 - **Bokio MCP** installerad och autentiserad
 - Bankkontotransaktioner importerade till Bokio (via filimport eller bankkoppling)
+- Banksaldo per sista i månaden från användaren. Bokio API visar varken bankens transaktioner eller "Att göra"-listan, så avstämningen mot banken kräver kontoutdrag eller Bokio i webbläsaren
+
+Alla saldon och periodsummor i den här skillen hämtas med `sie_saldon.py` (se `references/bokio-mcp-tools.md`). Kontrollera att stderr säger `Kontroll ... OK` innan du använder siffrorna.
 - Eventuella Stripe/Klarna/Swish-rapporter tillgängliga
 
 ## Workflow
@@ -34,8 +37,8 @@ Fråga om något är oklart:
 
 Hämta från Bokio:
 
-- Saldot på konto **1930** (bank) per sista i månaden
-- Saldot enligt det fysiska bankkontot per samma datum (be användaren om bankutdrag eller kolla i bankkoppling)
+- Saldot på konto **1930** (bank) per sista i månaden: `sie_saldon.py --from <månadsstart> --to <månadsslut> --konton 1930`
+- Saldot enligt det fysiska bankkontot per samma datum (be användaren om bankutdrag)
 
 Räkna ut:
 
@@ -90,10 +93,11 @@ Gå igenom i Bokio:
 
 ### Steg 5: Generera P&L och balansrapport
 
-Använd Bokio MCP för att hämta:
+Bokio API har ingen resultat- eller balansrapport. Hämta ur SIE-filen:
 
-- Resultatrapport för månaden
-- Balansrapport per sista i månaden
+- Resultat för månaden: `sie_saldon.py --from <månadsstart> --to <månadsslut> --konton 3000-8999` (kolumnen `period`)
+- Balans per sista i månaden: `sie_saldon.py --from <månadsstart> --to <månadsslut> --konton 1000-2999` (kolumnen `saldo`)
+- Öppna kund- och leverantörsfakturor för avstämning av 1510 och 2440: `bokio_invoices_list` och `bokio_supplier_invoices_list`
 
 Presentera i klartext, inte bara siffror. Exempel:
 

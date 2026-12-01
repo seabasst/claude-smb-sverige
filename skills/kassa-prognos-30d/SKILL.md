@@ -9,8 +9,8 @@ description: Bygger 30-dagars kassaflödesprognos baserat på Bokio-data: nuvara
 
 Skillen ska:
 
-1. Hämta nuvarande bankposition från Bokio (konto 1930) + Stripe/Klarna-saldon
-2. Hämta öppna kundfakturor (1510) med förfallodatum
+1. Hämta nuvarande bankposition från Bokio (bokfört saldo 1930 via `sie_saldon.py --konton 1930`, bekräfta mot bankens saldo från användaren) + Stripe/Klarna-saldon
+2. Hämta öppna kundfakturor (1510) med förfallodatum via `bokio_invoices_list`, och öppna leverantörsfakturor via `bokio_supplier_invoices_list`
 3. Riskvikta inkommande betalningar:
    - Förfallna fakturor < 30 dagar: 80 % sannolikhet
    - 30–60 dagar: 60 %
